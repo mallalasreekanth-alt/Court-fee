@@ -26,20 +26,23 @@ input,textarea{width:100%}label{font-size:.85rem;color:var(--mut)}
 <button class="go" id="copy">Copy for WhatsApp</button>
 <button class="go" id="save">Save this day</button>
 <textarea id="out" rows="6" readonly hidden aria-label="Summary"></textarea>
-<h2>History</h2><div id="hist"></div>
+<details style="margin-top:20px"><summary>More</summary><h2>History</h2><div id="hist"></div>
 <h2>Backup</h2>
 <textarea id="bk" rows="3" placeholder="To restore, paste your backup here" aria-label="Backup text"></textarea>
 <button class="go" id="exp">Create backup</button>
 <button class="go" id="imp">Restore backup</button>
 <p id="bm" aria-live="polite"></p>
-<small>Saved only in this browser. Back up monthly and keep the text in WhatsApp or Drive.</small>
+<small>Saved only in this browser. Back up monthly and keep the text in WhatsApp or Drive.</small></details>
 </main><script>
 const $=i=>document.getElementById(i);
 let s={players:[],days:{}};
 try{const v=JSON.parse(localStorage.getItem('dfs'));if(v&&v.players)s=v}catch(e){}
 const keep=()=>{try{localStorage.setItem('dfs',JSON.stringify(s))}catch(e){}};
 const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
-const d=new Date();$('date').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let pickedOn='';
+const now=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+function today(){if(pickedOn!==now())$('date').value=now()}
+today();
 let text='';
 function calc(){
  const total=Math.round(+$('total').value||0),sum=s.players.reduce((a,p)=>a+p.h,0);
@@ -69,7 +72,12 @@ function hist(){
 }
 function add(){const n=$('name').value.trim();if(!n)return;s.players.push({name:n,h:2});$('name').value='';render()}
 $('add').onclick=add;$('name').onkeydown=e=>{if(e.key==='Enter')add()};
-$('total').oninput=$('date').onchange=calc;
+$('total').oninput=calc;
+$('date').onchange=()=>{pickedOn=$('date').value?now():'';today();calc()};
+const refresh=()=>{today();calc()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+window.addEventListener('focus',refresh);
+for(const id of ['save','copy'])$(id).addEventListener('click',refresh,true);
 $('save').onclick=()=>{if(!text){$('msg').textContent='Nothing to save yet.';return}s.days[$('date').value]=text;keep();hist();$('msg').textContent='Saved.'};
 $('copy').onclick=async()=>{if(!text)return;try{await navigator.clipboard.writeText(text);$('msg').textContent='Copied.'}catch(e){$('out').hidden=false;$('out').value=text;$('out').select();$('msg').textContent='Copy the selected text.'}};
 $('exp').onclick=()=>{$('bk').value=JSON.stringify(s);$('bk').select();$('bm').textContent='Copy this text and keep it safe.'};
