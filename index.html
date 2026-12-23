@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Court Fee Split</title>
+<meta name="claude:search" content="A daily badminton court fee splitter. Enter the fee, pick the hours each player played, copy each share for the group chat and keep a day-by-day history.">
+<style>
+:root{--bg:#f2f6f4;--card:#fff;--ink:#12261d;--mut:#557065;--go:#0f6b4a;--on:#fff;--line:#cbdcd3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1914;--card:#162820;--ink:#e7f2ec;--mut:#95b2a4;--go:#55c796;--on:#052016;--line:#2c493c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1914;--card:#162820;--ink:#e7f2ec;--mut:#95b2a4;--go:#55c796;--on:#052016;--line:#2c493c;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:16px}h1{font-size:1.4rem;margin:0 0 12px}h2{font-size:1rem;margin:20px 0 8px}
+input,select,button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+input,textarea{width:100%}label{font-size:.85rem;color:var(--mut)}
+.p{display:grid;grid-template-columns:1fr auto 64px 40px;gap:8px;align-items:center;margin-bottom:8px}
+.p b,.p span{overflow:hidden;text-overflow:ellipsis}.p span{text-align:right;font-weight:700}
+.go{background:var(--go);color:var(--on);border:0;font-weight:700;width:100%;margin-top:8px}
+.add{display:flex;gap:8px}.add button{width:90px;margin:0}small{color:var(--mut)}
+</style></head><body><main>
+<h1>🏸 Daily court fee split</h1>
+<label>Date<input id="date" type="date"></label>
+<label>Total fee today (₹)<input id="total" type="number" min="0" inputmode="decimal"></label>
+<h2>Players and hours played</h2>
+<div id="list"></div>
+<div class="add"><input id="name" placeholder="Player name" aria-label="Player name"><button class="go" id="add">Add</button></div>
+<p id="msg" aria-live="polite"></p>
+<button class="go" id="copy">Copy for WhatsApp</button>
+<button class="go" id="save">Save this day</button>
+<textarea id="out" rows="6" readonly hidden aria-label="Summary"></textarea>
+<h2>History</h2><div id="hist"></div>
+<h2>Backup</h2>
+<textarea id="bk" rows="3" placeholder="To restore, paste your backup here" aria-label="Backup text"></textarea>
+<button class="go" id="exp">Create backup</button>
+<button class="go" id="imp">Restore backup</button>
+<p id="bm" aria-live="polite"></p>
+<small>Saved only in this browser. Back up monthly and keep the text in WhatsApp or Drive.</small>
+</main><script>
+const $=i=>document.getElementById(i);
+let s={players:[],days:{}};
+try{const v=JSON.parse(localStorage.getItem('dfs'));if(v&&v.players)s=v}catch(e){}
+const keep=()=>{try{localStorage.setItem('dfs',JSON.stringify(s))}catch(e){}};
+const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+const d=new Date();$('date').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let text='';
+function calc(){
+ const total=Math.round(+$('total').value||0),sum=s.players.reduce((a,p)=>a+p.h,0);
+ const raw=s.players.map(p=>sum?total*p.h/sum:0),fee=raw.map(Math.floor);
+ let left=sum?total-fee.reduce((a,b)=>a+b,0):0;
+ raw.map((x,i)=>[x-fee[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0&&s.players[i].h){fee[i]++;left--}});
+ s.players.forEach((p,i)=>$('f'+i).textContent='₹'+fee[i]);
+ const ok=total>0&&sum>0;
+ $('msg').textContent=ok?'₹'+total+' split by hours played.':'Enter the fee and choose hours for those who played.';
+ text=ok?'🏸 Court fee '+$('date').value+' (₹'+total+')\n'+s.players.map((p,i)=>p.h?p.name+': '+p.h+' hr = ₹'+fee[i]:'').filter(Boolean).join('\n'):'';
+ keep();
+}
+function render(){
+ $('list').replaceChildren(...s.players.map((p,i)=>{
+  const r=el('div');r.className='p';
+  const h=el('select');h.setAttribute('aria-label','Hours for '+p.name);
+  for(let v=0;v<=4;v+=.5){const o=el('option',v?v+' hr':'Absent');o.value=v;h.append(o)}
+  h.value=p.h;h.onchange=()=>{p.h=+h.value;calc()};
+  const f=el('span');f.id='f'+i;
+  const x=el('button','✕');x.setAttribute('aria-label','Remove '+p.name);x.onclick=()=>{s.players.splice(i,1);render()};
+  r.append(el('b',p.name),h,f,x);return r}));
+ calc();
+}
+function hist(){
+ const keys=Object.keys(s.days).sort().reverse().slice(0,30);
+ $('hist').replaceChildren(...(keys.length?keys.map(k=>{const q=el('details');q.append(el('summary',k),el('pre',s.days[k]));return q}):[el('p','No saved days yet.')]));
+}
+function add(){const n=$('name').value.trim();if(!n)return;s.players.push({name:n,h:2});$('name').value='';render()}
+$('add').onclick=add;$('name').onkeydown=e=>{if(e.key==='Enter')add()};
+$('total').oninput=$('date').onchange=calc;
+$('save').onclick=()=>{if(!text){$('msg').textContent='Nothing to save yet.';return}s.days[$('date').value]=text;keep();hist();$('msg').textContent='Saved.'};
+$('copy').onclick=async()=>{if(!text)return;try{await navigator.clipboard.writeText(text);$('msg').textContent='Copied.'}catch(e){$('out').hidden=false;$('out').value=text;$('out').select();$('msg').textContent='Copy the selected text.'}};
+$('exp').onclick=()=>{$('bk').value=JSON.stringify(s);$('bk').select();$('bm').textContent='Copy this text and keep it safe.'};
+$('imp').onclick=()=>{try{const v=JSON.parse($('bk').value);if(!Array.isArray(v.players)||!v.days)throw 0;s=v;keep();render();hist();$('bm').textContent='Restored.'}catch(e){$('bm').textContent='That is not a valid backup.'}};
+render();hist();
+</script></body></html>
