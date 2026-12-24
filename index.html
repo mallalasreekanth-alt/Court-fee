@@ -15,7 +15,8 @@ input,textarea{width:100%}label{font-size:.85rem;color:var(--mut)}
 .p b,.p span{overflow:hidden;text-overflow:ellipsis}.p span{text-align:right;font-weight:700}
 .go{background:var(--go);color:var(--on);border:0;font-weight:700;width:100%;margin-top:8px}
 .add{display:flex;gap:8px}.add button{width:90px;margin:0}small{color:var(--mut)}
-</style></head><body><main>
+#bgp{position:fixed;inset:0;z-index:-1;background:center/cover no-repeat;opacity:.4;pointer-events:none}
+</style></head><body><div id="bgp"></div><main>
 <h1>🏸 Daily court fee split</h1>
 <label>Date<input id="date" type="date"></label>
 <label>Total fee today (₹)<input id="total" type="number" min="0" inputmode="decimal"></label>
@@ -83,4 +84,12 @@ $('copy').onclick=async()=>{if(!text)return;try{await navigator.clipboard.writeT
 $('exp').onclick=()=>{$('bk').value=JSON.stringify(s);$('bk').select();$('bm').textContent='Copy this text and keep it safe.'};
 $('imp').onclick=()=>{try{const v=JSON.parse($('bk').value);if(!Array.isArray(v.players)||!v.days)throw 0;s=v;keep();render();hist();$('bm').textContent='Restored.'}catch(e){$('bm').textContent='That is not a valid backup.'}};
 render();hist();
+(function(){
+ const n=14;let k=0;
+ try{k=(+localStorage.getItem('bgn')||0)+1;localStorage.setItem('bgn',k)}catch(e){k=Math.floor(Math.random()*n)}
+ const found=[];let left=n;
+ for(let i=1;i<=n;i++){const im=new Image(),u='player'+i+'.jpg';
+  const done=()=>{if(--left===0&&found.length){found.sort((a,b)=>a[0]-b[0]);$('bgp').style.backgroundImage='url('+found[k%found.length][1]+')'}};
+  im.onload=()=>{found.push([i,u]);done()};im.onerror=done;im.src=u}
+})();
 </script></body></html>
