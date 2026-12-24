@@ -60,7 +60,7 @@ function render(){
  $('list').replaceChildren(...s.players.map((p,i)=>{
   const r=el('div');r.className='p';
   const h=el('select');h.setAttribute('aria-label','Hours for '+p.name);
-  for(let v=0;v<=4;v+=.5){const o=el('option',v?v+' hr':'Absent');o.value=v;h.append(o)}
+  for(let v=0;v<=10;v+=.5){const o=el('option',v?v+' hr':'Absent');o.value=v;h.append(o)}
   h.value=p.h;h.onchange=()=>{p.h=+h.value;calc()};
   const f=el('span');f.id='f'+i;
   const x=el('button','✕');x.setAttribute('aria-label','Remove '+p.name);x.onclick=()=>{s.players.splice(i,1);render()};
